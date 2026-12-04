@@ -1,0 +1,975 @@
+<!doctype html>
+<html lang="sv">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>BTC Vinst &amp; Alarm</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font-family: system-ui, sans-serif;
+      background: #0b1711;
+      color: #f2f7f3;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-height: 100vh;
+      margin: 0;
+      padding: 1.5rem;
+      background: #0b1711;
+    }
+    main {
+      width: min(100%, 76rem);
+      margin: 0 auto;
+      padding: clamp(1.25rem, 4vw, 2rem);
+      border: 1px solid #31533c;
+      border-radius: .3rem;
+      background: #12241a;
+      box-shadow: 0 1rem 3rem #0005;
+    }
+    .page-heading { margin-bottom: 1.5rem; }
+    .page-heading h1 { margin: 0 0 .5rem; font-size: 1.7rem; }
+    .page-heading p, .column-description {
+      margin: 0;
+      color: #c4d5c8;
+      line-height: 1.5;
+    }
+    .columns {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1.5rem;
+      align-items: start;
+    }
+    .column {
+      min-width: 0;
+      padding: clamp(1rem, 3vw, 1.5rem);
+      border-radius: .7rem;
+      background: #102018;
+    }
+    h2 { margin: 0 0 .75rem; font-size: 1.15rem; }
+    h3 { margin: 0; font-size: 1rem; }
+    .column-description { margin-bottom: 1rem; }
+    label {
+      display: block;
+      margin: 1rem 0 .4rem;
+      font-weight: 650;
+    }
+    input {
+      width: 100%;
+      min-height: 3rem;
+      padding: .7rem .8rem;
+      border: 1px solid #668772;
+      border-radius: .5rem;
+      background: #0b1711;
+      color: #fff;
+      font: inherit;
+    }
+    input:focus-visible, button:focus-visible {
+      outline: 3px solid #a5e6b4;
+      outline-offset: 3px;
+    }
+    button {
+      width: 100%;
+      min-height: 3rem;
+      margin-top: 1rem;
+      padding: .7rem .8rem;
+      border: 0;
+      border-radius: .5rem;
+      background: #a5e6b4;
+      color: #102016;
+      font: inherit;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    button:hover { background: #c1f0ca; }
+    button.secondary {
+      border: 1px solid #668772;
+      background: #1c3826;
+      color: #f2f7f3;
+    }
+    button.secondary:hover { background: #294c35; }
+    button.danger {
+      border: 1px solid #a95353;
+      background: #532a2a;
+      color: #fff;
+    }
+    button.danger:hover { background: #713535; }
+    .result {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      border-radius: .7rem;
+      background: #1c3826;
+    }
+    .result strong {
+      display: block;
+      margin-top: .35rem;
+      color: #a5e6b4;
+      font-size: clamp(1.7rem, 8vw, 2.3rem);
+      overflow-wrap: anywhere;
+    }
+    .details, .status {
+      margin-top: .8rem;
+      color: #c4d5c8;
+      font-size: .95rem;
+      line-height: 1.6;
+    }
+    .status { font-size: .9rem; }
+    .alarm-list {
+      margin: 0;
+      padding-left: 1.5rem;
+    }
+    .alarm-list > li {
+      padding: .35rem 0 .35rem .25rem;
+      color: #c4d5c8;
+    }
+    .alarm-card {
+      margin: .5rem 0 1rem;
+      padding: 1rem;
+      border: 1px solid #31533c;
+      border-radius: .7rem;
+      background: #0e1d14;
+    }
+    .alarm-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: .75rem;
+    }
+    .alarm-heading button {
+      width: auto;
+      min-height: 2.5rem;
+      margin: 0;
+      padding: .45rem .7rem;
+    }
+    .alarm-card .status { margin-bottom: 0; }
+    .history-section { margin-top: 1.75rem; }
+    .history-actions {
+      display: flex;
+      gap: .75rem;
+      flex-wrap: wrap;
+    }
+    .history-actions button { width: auto; }
+    .history-list {
+      margin: 0;
+      padding-left: 1.5rem;
+    }
+    .history-list li {
+      padding: .8rem 0;
+      border-top: 1px solid #31533c;
+      color: #c4d5c8;
+      font-size: .92rem;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+    }
+    .empty-list {
+      color: #c4d5c8;
+      font-size: .92rem;
+    }
+    .load-more { margin-top: .75rem; }
+    .toast {
+      position: fixed;
+      z-index: 5;
+      top: 1rem;
+      left: 50%;
+      width: min(calc(100% - 2rem), 28rem);
+      padding: 1rem 1.2rem;
+      transform: translateX(-50%);
+      border: 1px solid #a5e6b4;
+      border-radius: .7rem;
+      background: #1c3826;
+      color: #fff;
+      box-shadow: 0 .5rem 2rem #0008;
+      text-align: center;
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity .2s ease, visibility .2s ease;
+    }
+    .toast.visible { opacity: 1; visibility: visible; }
+    @media (max-width: 760px) {
+      body { padding: 1rem; }
+      .columns { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .toast { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header class="page-heading">
+      <h1>BTC Vinst &amp; Alarm</h1>
+      <p>Räkna ut vinst och skapa kursalarm.</p>
+    </header>
+
+    <div class="columns">
+      <section class="column" aria-labelledby="calculatorHeading">
+        <h2 id="calculatorHeading">Kalkylator</h2>
+        <p class="column-description">Ange kurser och köpesumma.</p>
+
+        <label for="buyPrice">Kurs vid köp</label>
+        <input id="buyPrice" type="number" min="0" step="any" value="630000" inputmode="decimal">
+
+        <label for="investment">Köpesumma</label>
+        <input id="investment" type="number" min="0" step="any" value="5000" inputmode="decimal">
+
+        <label for="currentPrice">Ny kurs</label>
+        <input id="currentPrice" type="number" min="0" step="any" value="850000" inputmode="decimal">
+
+        <section class="result" aria-live="polite" aria-atomic="true">Vinst<strong id="profit">–</strong>
+          <div class="details">
+            Värde nu: <span id="value">–</span><br>
+            Mängd BTC: <span id="btc">–</span>
+          </div>
+        </section>
+      </section>
+
+      <section class="column" aria-labelledby="alarmsHeading">
+        <h2 id="alarmsHeading">Prisalarm</h2>
+        <p class="column-description">När köper vi? Samtliga öppna alarm visar notis var 5:e minut.</p>
+
+        <ol class="alarm-list" id="alarmContainer" aria-label="Prisalarm"></ol>
+        <button id="addAlarmButton" class="secondary" type="button">Lägg till alarm</button>
+        <div class="status" id="apiStatus" aria-live="polite">Prisövervakningen är avstängd.</div>
+
+        <section class="history-section" aria-labelledby="alarmHistoryHeading">
+          <h2 id="alarmHistoryHeading">Senaste larmen</h2>
+          <ol class="history-list" id="alarmList"></ol>
+          <div class="empty-list" id="emptyList">Inga larm ännu.</div>
+          <div class="history-actions">
+            <button class="secondary load-more" id="loadMoreButton" type="button" hidden>Ladda fler</button>
+            <button class="danger" id="clearHistoryButton" type="button" hidden>Rensa historik</button>
+          </div>
+        </section>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="assertive"></div>
+
+  <script>
+    const fields = ["buyPrice", "investment", "currentPrice"];
+    const money = new Intl.NumberFormat("sv-SE", {
+      style: "currency",
+      currency: "SEK",
+      maximumFractionDigits: 2
+    });
+    const btcFormat = new Intl.NumberFormat("sv-SE", {
+      maximumFractionDigits: 8
+    });
+    const TIME_ZONE = "Europe/Stockholm";
+    const DAILY_LIMIT = 300;
+    const CHECK_INTERVAL = 5 * 60 * 1000;
+    const REQUEST_TIMEOUT = 15000;
+    const MAX_HISTORY = 500;
+    const COUNTER_KEY = "btcAlarmApiCounter";
+    const HISTORY_KEY = "btcAlarmHistory";
+    const INPUTS_KEY = "btcCalculatorInputs";
+    const ALARMS_KEY = "btcCalculatorAlarms";
+    const NEXT_CHECK_KEY = "btcAlarmNextCheckAt";
+    const INITIAL_ALARMS = 10;
+    const MORE_ALARMS = 20;
+
+    let alarms = loadAlarms();
+    let visibleAlarmCount = INITIAL_ALARMS;
+    let pollingTimer = null;
+    let toastTimer = null;
+    let requestInProgress = false;
+    let failureCount = 0;
+    let audioContext = null;
+
+    const dateFormatter = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: TIME_ZONE,
+      day: "numeric",
+      month: "short",
+      year: "numeric"
+    });
+
+    const timeFormatter = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: TIME_ZONE,
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23"
+    });
+
+    function createId() {
+      return typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID()
+        : String(Date.now()) + Math.random().toString(16).slice(2);
+    }
+
+    function makeAlarm(number) {
+      return {
+        id: createId(),
+        name: "Alarm " + number,
+        note: "",
+        threshold1: number === 1 ? "600000" : "",
+        threshold2: number === 1 ? "650000" : "",
+        enabled: false,
+        windowActive: false,
+        lastPrice: null
+      };
+    }
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (raw === null) return fallback;
+        return JSON.parse(raw);
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    }
+
+    function cleanText(value, maxLength, fallback = "") {
+      return typeof value === "string" ? value.slice(0, maxLength) : fallback;
+    }
+
+    function loadAlarms() {
+      const saved = loadJSON(ALARMS_KEY, null);
+      if (!Array.isArray(saved)) return [makeAlarm(1)];
+
+      const valid = saved
+        .filter(alarm => alarm && typeof alarm === "object" && !Array.isArray(alarm))
+        .map((alarm, index) => ({
+          id: cleanText(alarm.id, 100, createId()) || createId(),
+          name: cleanText(alarm.name, 60, "Alarm " + (index + 1)),
+          note: cleanText(alarm.note, 200, ""),
+          threshold1: cleanText(alarm.threshold1, 40),
+          threshold2: cleanText(alarm.threshold2, 40),
+          enabled: alarm.enabled === true,
+          windowActive: alarm.enabled === true && alarm.windowActive === true,
+          lastPrice: Number.isFinite(alarm.lastPrice) && alarm.lastPrice > 0
+            ? alarm.lastPrice
+            : null
+        }));
+
+      return valid.length ? valid : [makeAlarm(1)];
+    }
+
+    function saveAlarms() {
+      saveJSON(ALARMS_KEY, alarms);
+    }
+
+    function restoreInputs() {
+      const saved = loadJSON(INPUTS_KEY, null);
+      if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+
+      fields.forEach(id => {
+        const value = saved[id];
+        if (typeof value === "string" && value.length <= 100) {
+          document.getElementById(id).value = value;
+        }
+      });
+    }
+
+    function saveInputs() {
+      const values = {};
+      fields.forEach(id => {
+        values[id] = document.getElementById(id).value;
+      });
+      saveJSON(INPUTS_KEY, values);
+    }
+
+    function calculate() {
+      const buyInput = document.getElementById("buyPrice").value;
+      const buyPrice = Number(buyInput);
+      const investment = Number(document.getElementById("investment").value);
+      const currentPrice = Number(document.getElementById("currentPrice").value);
+      const profit = document.getElementById("profit");
+      const value = document.getElementById("value");
+      const btc = document.getElementById("btc");
+
+      if (
+        buyInput.trim() === "" ||
+        ![buyPrice, investment, currentPrice].every(Number.isFinite) ||
+        buyPrice <= 0 ||
+        investment < 0 ||
+        currentPrice < 0
+      ) {
+        profit.textContent = "Ange giltiga värden";
+        value.textContent = "–";
+        btc.textContent = "–";
+        return;
+      }
+
+      const amount = investment / buyPrice;
+      const currentValue = amount * currentPrice;
+
+      if (!Number.isFinite(amount) || !Number.isFinite(currentValue)) {
+        profit.textContent = "Värdet kan inte beräknas";
+        value.textContent = "–";
+        btc.textContent = "–";
+        return;
+      }
+
+      profit.textContent = money.format(currentValue - investment);
+      value.textContent = money.format(currentValue);
+      btc.textContent = btcFormat.format(amount) + " BTC";
+    }
+
+    function getSwedishDateKey() {
+      const parts = new Intl.DateTimeFormat("en-CA", {
+        timeZone: TIME_ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+      }).formatToParts(new Date());
+      const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+      return values.year + "-" + values.month + "-" + values.day;
+    }
+
+    function getCounter() {
+      const today = getSwedishDateKey();
+      const saved = loadJSON(COUNTER_KEY, null);
+
+      if (
+        !saved ||
+        typeof saved !== "object" ||
+        saved.date !== today ||
+        !Number.isInteger(saved.count) ||
+        saved.count < 0
+      ) {
+        const counter = { date: today, count: 0 };
+        saveJSON(COUNTER_KEY, counter);
+        return counter;
+      }
+
+      return { date: today, count: saved.count };
+    }
+
+    function saveCounter(counter) {
+      saveJSON(COUNTER_KEY, counter);
+    }
+
+    function getHistory() {
+      const saved = loadJSON(HISTORY_KEY, []);
+      if (!Array.isArray(saved)) return [];
+
+      return saved
+        .filter(entry =>
+          entry &&
+          typeof entry === "object" &&
+          Number.isFinite(Date.parse(entry.timestamp)) &&
+          typeof entry.alarmName === "string" &&
+          typeof entry.message === "string" &&
+          Number.isFinite(entry.price) &&
+          entry.price > 0
+        )
+        .slice(0, MAX_HISTORY);
+    }
+
+    function clearHistory() {
+      saveJSON(HISTORY_KEY, []);
+      visibleAlarmCount = INITIAL_ALARMS;
+      renderHistory();
+    }
+
+    function formatAlarmDate(value) {
+      const date = new Date(value);
+      if (!Number.isFinite(date.getTime())) return "Okänt datum";
+      return dateFormatter.format(date) + " kl " + timeFormatter.format(date);
+    }
+
+    function renderHistory() {
+      const history = getHistory();
+      const list = document.getElementById("alarmList");
+      const emptyList = document.getElementById("emptyList");
+      const loadMoreButton = document.getElementById("loadMoreButton");
+      const clearButton = document.getElementById("clearHistoryButton");
+
+      list.replaceChildren();
+      emptyList.hidden = history.length > 0;
+      clearButton.hidden = history.length === 0;
+
+      history.slice(0, visibleAlarmCount).forEach(entry => {
+        const item = document.createElement("li");
+        item.textContent =
+          formatAlarmDate(entry.timestamp) +
+          " — " + cleanText(entry.alarmName, 60) +
+          ": " + cleanText(entry.message, 250) +
+          " Kurs: " + money.format(entry.price);
+        list.appendChild(item);
+      });
+
+      loadMoreButton.hidden = history.length <= visibleAlarmCount;
+    }
+
+    function addHistoryEntry(alarm, message, price) {
+      const history = getHistory();
+      history.unshift({
+        timestamp: new Date().toISOString(),
+        alarmName: cleanText(alarm.name, 60, "Alarm"),
+        message: cleanText(message, 250),
+        price
+      });
+      saveJSON(HISTORY_KEY, history.slice(0, MAX_HISTORY));
+      renderHistory();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById("toast");
+      toast.textContent = message;
+      toast.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.remove("visible"), 4000);
+    }
+
+    async function playAlarm() {
+      try {
+        if (!audioContext && "AudioContext" in window) {
+          audioContext = new AudioContext();
+        }
+        if (!audioContext) return;
+
+        await audioContext.resume();
+        const oscillator = audioContext.createOscillator();
+        const gain = audioContext.createGain();
+
+        oscillator.type = "sine";
+        oscillator.frequency.value = 880;
+        gain.gain.setValueAtTime(0.001, audioContext.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.25, audioContext.currentTime + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.7);
+        oscillator.connect(gain);
+        gain.connect(audioContext.destination);
+        oscillator.start();
+        oscillator.stop(audioContext.currentTime + 0.72);
+      } catch {}
+    }
+
+    function notify(alarm, message, price) {
+      const alarmName = cleanText(alarm.name, 60, "Alarm");
+      showToast(alarmName + ": " + message + " Kurs " + money.format(price) + ".");
+      playAlarm();
+      addHistoryEntry(alarm, message, price);
+    }
+
+    function renderAlarms() {
+      const container = document.getElementById("alarmContainer");
+      container.replaceChildren();
+
+      alarms.forEach((alarm, index) => {
+        const item = document.createElement("li");
+        const card = document.createElement("section");
+        card.className = "alarm-card";
+        card.setAttribute("aria-labelledby", "alarm-title-" + alarm.id);
+
+        const heading = document.createElement("div");
+        heading.className = "alarm-heading";
+
+        const title = document.createElement("h3");
+        title.id = "alarm-title-" + alarm.id;
+        title.textContent = alarm.name || "Alarm " + (index + 1);
+        heading.appendChild(title);
+
+        const removeButton = document.createElement("button");
+        removeButton.type = "button";
+        removeButton.className = "danger";
+        removeButton.textContent = "Ta bort";
+        removeButton.setAttribute("aria-label", "Ta bort " + (alarm.name || "alarm"));
+        removeButton.addEventListener("click", () => removeAlarm(alarm.id));
+        heading.appendChild(removeButton);
+        card.appendChild(heading);
+
+        card.appendChild(createTextField(
+          "alarm-name-" + alarm.id,
+          "Namn på alarm",
+          alarm.name,
+          60,
+          value => {
+            alarm.name = value;
+            title.textContent = value || "Alarm " + (index + 1);
+            saveAlarms();
+          }
+        ));
+
+        card.appendChild(createTextField(
+          "alarm-note-" + alarm.id,
+          "Egen notis",
+          alarm.note,
+          200,
+          value => {
+            alarm.note = value;
+            saveAlarms();
+          }
+        ));
+
+        card.appendChild(createNumberField(
+          "alarm-threshold1-" + alarm.id,
+          "Alarmgräns 1 – öppna köpfönster, kr per BTC",
+          alarm.threshold1,
+          value => {
+            alarm.threshold1 = value;
+            saveAlarms();
+          }
+        ));
+
+        card.appendChild(createNumberField(
+          "alarm-threshold2-" + alarm.id,
+          "Alarmgräns 2 – stäng köpfönster, kr per BTC",
+          alarm.threshold2,
+          value => {
+            alarm.threshold2 = value;
+            saveAlarms();
+          }
+        ));
+
+        const toggleButton = document.createElement("button");
+        toggleButton.type = "button";
+        toggleButton.textContent = alarm.enabled ? "Stäng av alarm" : "Aktivera alarm";
+        toggleButton.addEventListener("click", () => toggleAlarm(alarm.id));
+        card.appendChild(toggleButton);
+
+        const status = document.createElement("div");
+        status.className = "status";
+        status.setAttribute("aria-live", "polite");
+        status.textContent = alarm.enabled
+          ? alarm.windowActive ? "Köpfönstret är öppet." : "Alarmet är aktivt."
+          : "Alarmet är avstängt.";
+        card.appendChild(status);
+
+        item.appendChild(card);
+        container.appendChild(item);
+      });
+    }
+
+    function createTextField(id, labelText, value, maxLength, onInput) {
+      const wrapper = document.createElement("div");
+      const label = document.createElement("label");
+      label.htmlFor = id;
+      label.textContent = labelText;
+
+      const input = document.createElement("input");
+      input.id = id;
+      input.type = "text";
+      input.maxLength = maxLength;
+      input.value = value;
+      input.addEventListener("input", () => onInput(input.value));
+
+      wrapper.append(label, input);
+      return wrapper;
+    }
+
+    function createNumberField(id, labelText, value, onInput) {
+      const wrapper = document.createElement("div");
+      const label = document.createElement("label");
+      label.htmlFor = id;
+      label.textContent = labelText;
+
+      const input = document.createElement("input");
+      input.id = id;
+      input.type = "number";
+      input.min = "0";
+      input.step = "any";
+      input.inputMode = "decimal";
+      input.value = value;
+      input.addEventListener("input", () => onInput(input.value));
+
+      wrapper.append(label, input);
+      return wrapper;
+    }
+
+    function validThresholds(alarm) {
+      if (
+        typeof alarm.threshold1 !== "string" ||
+        typeof alarm.threshold2 !== "string" ||
+        alarm.threshold1.trim() === "" ||
+        alarm.threshold2.trim() === ""
+      ) {
+        return null;
+      }
+
+      const first = Number(alarm.threshold1);
+      const second = Number(alarm.threshold2);
+
+      if (
+        !Number.isFinite(first) ||
+        !Number.isFinite(second) ||
+        first <= 0 ||
+        second <= first
+      ) {
+        return null;
+      }
+
+      return { first, second };
+    }
+
+    function getSavedNextCheckAt() {
+      const value = Number(loadJSON(NEXT_CHECK_KEY, null));
+      return Number.isFinite(value) && value > 0 ? value : null;
+    }
+
+    function saveNextCheckAt(timestamp) {
+      if (Number.isFinite(timestamp) && timestamp > 0) {
+        saveJSON(NEXT_CHECK_KEY, timestamp);
+      }
+    }
+
+    function clearNextCheckAt() {
+      try {
+        localStorage.removeItem(NEXT_CHECK_KEY);
+      } catch {}
+    }
+
+    function toggleAlarm(id) {
+      const alarm = alarms.find(item => item.id === id);
+      if (!alarm) return;
+
+      if (alarm.enabled) {
+        alarm.enabled = false;
+        alarm.windowActive = false;
+        alarm.lastPrice = null;
+        saveAlarms();
+        renderAlarms();
+        stopPollingIfNoAlarms();
+        updateApiStatus("Alarmet har stängts av.");
+        return;
+      }
+
+      if (!validThresholds(alarm)) {
+        updateApiStatus("Gräns 2 måste vara högre än gräns 1 och båda måste vara giltiga.");
+        return;
+      }
+
+      const alreadyMonitoring = hasEnabledAlarms();
+      alarm.enabled = true;
+      alarm.windowActive = false;
+      alarm.lastPrice = null;
+      saveAlarms();
+      renderAlarms();
+
+      if (alreadyMonitoring) {
+        if (pollingTimer === null && !requestInProgress) {
+          resumePolling();
+        }
+      } else {
+        saveNextCheckAt(Date.now());
+        resumePolling();
+      }
+    }
+
+    function removeAlarm(id) {
+      const index = alarms.findIndex(item => item.id === id);
+      if (index < 0) return;
+
+      alarms.splice(index, 1);
+      if (alarms.length === 0) alarms.push(makeAlarm(1));
+
+      saveAlarms();
+      renderAlarms();
+      stopPollingIfNoAlarms();
+    }
+
+    function updateApiStatus(message) {
+      const counter = getCounter();
+      document.getElementById("apiStatus").textContent =
+        message + " API-anrop i svensk tid i dag: " + counter.count + " av " + DAILY_LIMIT + ".";
+    }
+
+    function hasEnabledAlarms() {
+      return alarms.some(alarm => alarm.enabled);
+    }
+
+    function stopPollingIfNoAlarms() {
+      if (!hasEnabledAlarms()) {
+        if (pollingTimer !== null) {
+          clearTimeout(pollingTimer);
+          pollingTimer = null;
+        }
+        clearNextCheckAt();
+        updateApiStatus("Inga aktiva alarm.");
+      }
+    }
+
+    function scheduleNextCheck(delay = CHECK_INTERVAL) {
+      if (!hasEnabledAlarms()) {
+        clearNextCheckAt();
+        return;
+      }
+
+      if (pollingTimer !== null) clearTimeout(pollingTimer);
+
+      const boundedDelay = Math.max(0, delay);
+      const nextCheckAt = Date.now() + boundedDelay;
+      saveNextCheckAt(nextCheckAt);
+
+      pollingTimer = setTimeout(() => {
+        pollingTimer = null;
+        checkPrice();
+      }, boundedDelay);
+    }
+
+    function resumePolling() {
+      if (!hasEnabledAlarms() || pollingTimer !== null || requestInProgress) return;
+
+      const savedTime = getSavedNextCheckAt();
+      if (savedTime === null) {
+        saveNextCheckAt(Date.now());
+        scheduleNextCheck(0);
+        return;
+      }
+
+      scheduleNextCheck(Math.max(0, savedTime - Date.now()));
+    }
+
+    async function checkPrice() {
+      pollingTimer = null;
+
+      if (!hasEnabledAlarms() || requestInProgress) {
+        if (!hasEnabledAlarms()) stopPollingIfNoAlarms();
+        return;
+      }
+
+      const counter = getCounter();
+
+      if (counter.count >= DAILY_LIMIT) {
+        clearNextCheckAt();
+        updateApiStatus("Dagens anropsgräns är nådd. Prisövervakningen pausas till nästa dygn.");
+        return;
+      }
+
+      requestInProgress = true;
+      counter.count += 1;
+      saveCounter(counter);
+      updateApiStatus("Hämtar aktuell BTC-kurs.");
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT);
+      let nextDelay = CHECK_INTERVAL;
+
+      try {
+        const response = await fetch(
+          "https://api.coingecko.com/api/v3/simple/price?ids=bitcoin&vs_currencies=sek",
+          {
+            cache: "no-store",
+            signal: controller.signal,
+            headers: { Accept: "application/json" }
+          }
+        );
+
+        if (response.status === 429) {
+          const retryAfter = Number(response.headers.get("Retry-After"));
+          nextDelay = Number.isFinite(retryAfter) && retryAfter > 0
+            ? Math.max(CHECK_INTERVAL, retryAfter * 1000)
+            : Math.min(CHECK_INTERVAL * (2 ** Math.min(failureCount + 1, 6)), 60 * 60 * 1000);
+          throw new Error("API-anropsgränsen har nåtts.");
+        }
+
+        if (!response.ok) {
+          throw new Error("Kursen kunde inte hämtas.");
+        }
+
+        const data = await response.json();
+        const price = data?.bitcoin?.sek;
+
+        if (!Number.isFinite(price) || price <= 0) {
+          throw new Error("Ogiltig kurs.");
+        }
+
+        failureCount = 0;
+
+        alarms.forEach(alarm => {
+          if (!alarm.enabled) return;
+
+          const limits = validThresholds(alarm);
+          if (!limits) {
+            alarm.enabled = false;
+            alarm.windowActive = false;
+            return;
+          }
+
+          if (!alarm.windowActive && price < limits.first) {
+            alarm.windowActive = true;
+            notify(alarm, alarm.note || "BTC har gått under gräns 1. Köpfönstret öppnas.", price);
+          } else if (alarm.windowActive && price >= limits.second) {
+            alarm.windowActive = false;
+            notify(alarm, alarm.note || "BTC har nått gräns 2. Köpfönstret stängs.", price);
+          } else if (alarm.windowActive && alarm.lastPrice !== null && price !== alarm.lastPrice) {
+            const direction = price > alarm.lastPrice ? "ökat" : "minskat";
+            const message = "BTC-priset har " + direction + " i köpfönstret.";
+            notify(alarm, alarm.note ? alarm.note + " " + message : message, price);
+          }
+
+          alarm.lastPrice = price;
+        });
+
+        saveAlarms();
+        renderAlarms();
+        updateApiStatus(
+          "Senaste BTC-kurs: " + money.format(price) +
+          ", hämtad kl " + timeFormatter.format(new Date()) + " svensk tid."
+        );
+      } catch (error) {
+        failureCount += 1;
+
+        if (error instanceof Error && error.name === "AbortError") {
+          updateApiStatus("Kurskontrollen tog för lång tid. Försöker igen senare.");
+        } else {
+          updateApiStatus(
+            (error instanceof Error ? error.message : "Kurskontrollen misslyckades.") +
+            " Försöker igen senare."
+          );
+        }
+
+        if (nextDelay === CHECK_INTERVAL && failureCount > 0) {
+          nextDelay = Math.min(
+            CHECK_INTERVAL * (2 ** Math.min(failureCount, 6)),
+            60 * 60 * 1000
+          );
+        }
+      } finally {
+        clearTimeout(timeoutId);
+        requestInProgress = false;
+
+        if (hasEnabledAlarms()) {
+          scheduleNextCheck(nextDelay);
+        } else {
+          clearNextCheckAt();
+        }
+      }
+    }
+
+    document.getElementById("addAlarmButton").addEventListener("click", () => {
+      alarms.push(makeAlarm(alarms.length + 1));
+      saveAlarms();
+      renderAlarms();
+    });
+
+    document.getElementById("loadMoreButton").addEventListener("click", () => {
+      visibleAlarmCount += MORE_ALARMS;
+      renderHistory();
+    });
+
+    document.getElementById("clearHistoryButton").addEventListener("click", () => {
+      if (window.confirm("Vill du rensa hela larmloggen?")) clearHistory();
+    });
+
+    fields.forEach(id => {
+      document.getElementById(id).addEventListener("input", () => {
+        saveInputs();
+        calculate();
+      });
+    });
+
+    restoreInputs();
+    calculate();
+    renderAlarms();
+    renderHistory();
+
+    if (hasEnabledAlarms()) {
+      resumePolling();
+    } else {
+      clearNextCheckAt();
+      updateApiStatus("Prisövervakningen är avstängd.");
+    }
+  </script>
+</body>
+</html>
